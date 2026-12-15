@@ -57,7 +57,7 @@ export async function inspect([id,name,url,kind], request=fetch) {
     if(api.status!==200 || !api.headers.get('content-type')?.startsWith('application/json')) {
      await api.body?.cancel(); return result('down','instance');
     }
-    const instance=JSON.parse(new TextDecoder().decode(await readPrefix(api,32768)));
+    const instance=JSON.parse(new TextDecoder().decode(await readPrefix(api,131072)));
     if(instance.domain!=='deen.social'||typeof instance.version!=='string') return result('down','instance');
    }
    return result('up',null);
