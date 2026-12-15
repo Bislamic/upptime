@@ -1,5 +1,18 @@
-<!DOCTYPE html> <html lang=en> <head> <meta charset=utf-8> <meta content="width=device-width,initial-scale=1" name=viewport> <meta content=#333333 name=theme-color> <base href=/ > <link href=manifest.json rel=manifest crossorigin=use-credentials> <script>__SAPPER__={baseUrl:"",preloaded:[void 0]};if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js');(function(){try{eval("async function x(){}");var main="/client/client.99979ebb.js"}catch(e){main="/client/legacy/client.4e1ac5be.js"};var s=document.createElement("script");try{new Function("if(0)import('')")();s.src=main;s.type="module";s.crossOrigin="use-credentials";}catch(e){s.src="/client/shimport@2.0.5.js";s.setAttribute("data-main",main);}document.head.appendChild(s);}());</script> <link href=client/client-31a52aa5.css rel=stylesheet><link href=client/createOctokit-a85f76c7.css rel=stylesheet><link href=client/index-b0b6455a.css rel=stylesheet> <style>.status-monitor{margin:1.75rem 0 2rem;padding:1.15rem;border:1px solid #477873;border-radius:.9rem;background:#0b2526;color:#edf8f7}.status-monitor h2{font-size:clamp(1.15rem,4vw,1.45rem);margin:0 0 .4rem}.status-monitor-meta,.status-monitor-note{margin:.5rem 0;color:#d0e7e4;font-size:.92rem}.status-monitor-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.9rem;margin:1rem 0}.status-monitor-group{min-width:0;padding:.75rem;border-radius:.6rem;background:#133536}.status-monitor-group h3{margin:0 0 .55rem;font-size:1rem}.status-monitor-group ul{list-style:none;padding:0;margin:0}.status-monitor-group li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.45rem;padding:.45rem 0;border-top:1px solid #3e6260}.status-monitor-tag{padding:.1rem .42rem;border-radius:.3rem;font-size:.82rem;font-weight:600;background:#344746;color:#f1f8f6}.status-monitor-up{background:#104c39;color:#beffda}.status-monitor-down{background:#6b2235;color:#ffe4eb}.status-monitor-degraded{background:#513b11;color:#ffe8b1}.status-monitor-restricted{background:#25395f;color:#e3edff}@media (max-width:520px){.status-monitor{padding:.85rem}.status-monitor-groups{grid-template-columns:1fr}}</style> <script> (() => {
+<!DOCTYPE html> <html lang=en> <head> <meta charset=utf-8> <meta content="width=device-width,initial-scale=1" name=viewport> <meta content=#333333 name=theme-color> <base href=/ > <link href=manifest.json rel=manifest crossorigin=use-credentials> <script>__SAPPER__={baseUrl:"",preloaded:[void 0]};if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js');(function(){try{eval("async function x(){}");var main="/client/client.cbb2425a.js"}catch(e){main="/client/legacy/client.d3ee2460.js"};var s=document.createElement("script");try{new Function("if(0)import('')")();s.src=main;s.type="module";s.crossOrigin="use-credentials";}catch(e){s.src="/client/shimport@2.0.5.js";s.setAttribute("data-main",main);}document.head.appendChild(s);}());</script> <link href=client/client-31a52aa5.css rel=stylesheet><link href=client/createOctokit-a85f76c7.css rel=stylesheet><link href=client/index-b0b6455a.css rel=stylesheet> <style>.status-monitor{margin:1.75rem 0 2rem;padding:1.15rem;border:1px solid #477873;border-radius:.9rem;background:#0b2526;color:#edf8f7}.status-monitor h2{font-size:clamp(1.15rem,4vw,1.45rem);margin:0 0 .4rem}.status-monitor-meta,.status-monitor-note{margin:.5rem 0;color:#d0e7e4;font-size:.92rem}.status-monitor-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.9rem;margin:1rem 0}.status-monitor-group{min-width:0;padding:.75rem;border-radius:.6rem;background:#133536}.status-monitor-group h3{margin:0 0 .55rem;font-size:1rem}.status-monitor-group ul{list-style:none;padding:0;margin:0}.status-monitor-group li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.45rem;padding:.45rem 0;border-top:1px solid #3e6260}.status-monitor-tag{padding:.1rem .42rem;border-radius:.3rem;font-size:.82rem;font-weight:600;background:#344746;color:#f1f8f6}.status-monitor-up{background:#104c39;color:#beffda}.status-monitor-down{background:#6b2235;color:#ffe4eb}.status-monitor-degraded{background:#513b11;color:#ffe8b1}.status-monitor-restricted{background:#25395f;color:#e3edff}@media (max-width:520px){.status-monitor{padding:.85rem}.status-monitor-groups{grid-template-columns:1fr}}.status-monitor-top{padding:0 0 .85rem;border-bottom:1px solid #477873}.status-monitor-top h2{color:#d0e7e4;font-weight:600;font-size:.95rem;letter-spacing:.015em}.status-monitor-summary{margin:.45rem 0;font-size:clamp(1.3rem,4vw,1.9rem);line-height:1.24;font-weight:700;color:#edf8f7}.status-monitor-summary[data-tone=up]{color:#beffda}.status-monitor-summary[data-tone=down]{color:#ffd2df}.status-monitor-summary[data-tone=degraded]{color:#ffe8b1}.status-monitor-actions{display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin:.75rem 0;align-items:center}.status-monitor-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .55rem;border-radius:.35rem;color:#c9f8ef;text-decoration:underline;text-underline-offset:.18em}.status-monitor-actions a:hover{background:#1b4446}.status-monitor-actions a:focus-visible,.status-monitor-details summary:focus-visible{outline:2px solid #a3ffeb;outline-offset:3px}.status-monitor-details{border-top:1px solid #477873;padding-top:.45rem;color:#d0e7e4;font-size:.92rem}.status-monitor-details summary{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:650}.status-monitor-details dl{display:grid;grid-template-columns:minmax(8.5rem,auto) 1fr;gap:.45rem .9rem;margin:.55rem 0 1rem}.status-monitor-details dt{font-weight:650;color:#edf8f7}.status-monitor-details dd{margin:0}#historial{scroll-margin-top:1rem}@media (max-width:520px){.status-monitor-details dl{grid-template-columns:1fr;gap:.25rem}.status-monitor-details dd{margin:0 0 .55rem}}</style> <script> (() => {
  'use strict';
+ function summarize(items){
+  const count=(state)=>items.filter(value=>value===state).length;
+  const down=count('down'), degraded=count('degraded'), unknown=count('unknown'), restricted=count('restricted'), up=count('up');
+  if (down) return ['down',down===1?'Interrupción confirmada en 1 componente':'Interrupción confirmada en '+down+' componentes'];
+  if (degraded) return ['degraded',degraded===1?'1 componente en comprobación':degraded+' componentes en comprobación'];
+  if (!items.length||unknown) return ['unknown',unknown===items.length?'Estado actual sin confirmar':'Hay componentes sin datos recientes'];
+  if (restricted) return ['restricted',up+' componentes operativos · '+restricted+' con acceso restringido'];
+  return ['up','Todos los componentes monitorizados están operativos'];
+ }
+ if(typeof document==='undefined'){
+  if(typeof module!=='undefined')module.exports={summarize};
+  return;
+ }
  document.documentElement.lang = 'es';
  const stamps = new Intl.DateTimeFormat('es-ES', {dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'});
  const groups = [
@@ -11,6 +24,12 @@
  const labels = {up:'Operativo',restricted:'Acceso restringido',degraded:'En comprobación',down:'Interrupción',unknown:'Sin datos recientes'};
  let panel, timer, busy=false, latest=null;
  const el=(tag,text,klass)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(klass)n.className=klass;return n};
+ const link=(text,url)=>{const a=el('a',text);a.href=url;return a;};
+ function applyText(node,text){if(node.textContent!==text)node.textContent=text;}
+ function addHistoryAnchor(main){
+  const heading=[...main.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Historial de disponibilidad');
+  if(heading)heading.id='historial';
+ }
  function render(){
   if(!panel?.isConnected)return;
   const age=latest&&Date.now()-latest.checkedAt;
@@ -18,7 +37,18 @@
   const services=new Map((fresh?latest.services:[]).map(v=>[v.id,v]));
   const meta=panel.querySelector('.status-monitor-meta');
   const view= fresh ? 'Última comprobación: '+stamps.format(latest.checkedAt)+' (Madrid)' : 'Sin mediciones recientes. No se puede confirmar el estado actual.';
-  if(meta.textContent!==view)meta.textContent=view;
+  applyText(meta,view);
+  const statuses=groups.flatMap(([,ids])=>ids.map(id=>{
+   const s=services.get(id)?.status;
+   return Object.hasOwn(labels,s)?s:'unknown';
+  }));
+  const [tone,line]=summarize(statuses);
+  const summary=panel.querySelector('.status-monitor-summary');
+  if(summary.dataset.tone!==tone)summary.dataset.tone=tone;
+  applyText(summary,line);
+  const key=statuses.join('|');
+  if(panel.dataset.statusKey===key)return;
+  panel.dataset.statusKey=key;
   const output=panel.querySelector('.status-monitor-groups');
   const fragment=document.createDocumentFragment();
   for(const [name,ids] of groups){
@@ -47,13 +77,30 @@
  }
  function ensure(){
   if(location.pathname!=='/'){clearInterval(timer);timer=null;return;}
-  if(panel?.isConnected)return;
   const main=document.querySelector('main'), intro=main?.querySelector('h1');
   if(!intro)return;
+  addHistoryAnchor(main);
+  if(panel?.isConnected)return;
   panel=el('section',null,'status-monitor');panel.setAttribute('aria-labelledby','status-monitor-heading');
   const title=el('h2','Última comprobación de los servicios');title.id='status-monitor-heading';
-  const meta=el('p',null,'status-monitor-meta');meta.setAttribute('role','status');
-  panel.append(title,meta,el('div',null,'status-monitor-groups'),el('p','Las colas de Mastodon, la entrega de notificaciones y el checkout no se comprueban desde esta página.','status-monitor-note'));
+  const top=el('div',null,'status-monitor-top');
+  const summary=el('p',null,'status-monitor-summary');summary.setAttribute('role','status');summary.setAttribute('aria-atomic','true');
+  const meta=el('p',null,'status-monitor-meta');
+  top.append(title,summary,meta);
+  const actions=el('nav',null,'status-monitor-actions');actions.setAttribute('aria-label','Ayuda e incidencias');
+  actions.append(link('Ver historial','#historial'),link('Ver o seguir incidencias','https://github.com/Bislamic/upptime/issues?q=is%3Aissue+label%3Astatus'),link('Contactar con soporte','https://www.bislamic.com/pages/contact'));
+  const details=el('details',null,'status-monitor-details');
+  details.append(el('summary','Qué comprobamos y cómo leer los estados'));
+  const legend=el('dl');
+  for(const [name,meaning] of [
+   ['Operativo','El servicio respondió a la comprobación que le corresponde.'],
+   ['En comprobación','Una medición falló; el monitor espera otra antes de confirmar una interrupción.'],
+   ['Interrupción','Fallaron al menos dos comprobaciones consecutivas.'],
+   ['Acceso restringido','El servicio responde, pero pide autorización para entrar.'],
+   ['Sin datos recientes','No hay una comprobación válida de los últimos 15 minutos.']
+  ])legend.append(el('dt',name),el('dd',meaning));
+  details.append(legend,el('p','Las colas de Mastodon, la entrega de notificaciones y el checkout no se comprueban desde esta página.'));
+  panel.append(top,el('div',null,'status-monitor-groups'),actions,details);
   const anchor=intro.nextElementSibling?.tagName==='P'?intro.nextElementSibling:intro;
   anchor.after(panel);render();refresh();
   if(!timer)timer=setInterval(()=>{render();refresh();},60000);
@@ -66,7 +113,7 @@
   document.addEventListener('visibilitychange',()=>{render();refresh();});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})(); </script> <link href=https://status.bislamic.com/themes/dark.css rel=stylesheet><link href=https://status.bislamic.com/global.css rel=stylesheet><link href=https://www.bislamic.com/favicon.ico rel=icon type=image/svg><link href=https://www.bislamic.com/favicon.ico rel=icon type=image/png> <link href=/client/client.99979ebb.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/client-31a52aa5.css rel=preload as=style><link href=/client/index.d12e106c.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/createOctokit.ac210260.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/inject_styles.803b7e80.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/createOctokit-a85f76c7.css rel=preload as=style><link href=/client/index-b0b6455a.css rel=preload as=style></head> <body> <div id=sapper> <nav class=svelte-a08hsz><div class="svelte-a08hsz container"><div><a href=https://status.bislamic.com class="svelte-a08hsz logo"><img alt="" class=svelte-a08hsz src=https://www.bislamic.com/favicon.ico> <div>Bislamic Status</div></a></div> <ul class=svelte-a08hsz><li><a href=https://www.bislamic.com class=svelte-a08hsz target=_self>Bislamic</a> <li><a href=https://deen.bislamic.com class=svelte-a08hsz target=_self>Bislamic Deen</a> <li><a href=https://islamic.app class=svelte-a08hsz target=_self>islamic.app</a> <li><a href=https://deen.social class=svelte-a08hsz target=_self>deen.social</a> </li> </ul></div> </nav> <main class=container></main> <footer class=svelte-jbr799><p>Código <a href=https://github.com/bislamic/upptime>abierto</a>. Historial generado con <a href=https://upptime.js.org>Upptime</a>.</p> </footer></div> <script> try {
+})(); </script> <link href=https://status.bislamic.com/themes/dark.css rel=stylesheet><link href=https://status.bislamic.com/global.css rel=stylesheet><link href=https://www.bislamic.com/favicon.ico rel=icon type=image/svg><link href=https://www.bislamic.com/favicon.ico rel=icon type=image/png> <link href=/client/client.cbb2425a.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/client-31a52aa5.css rel=preload as=style><link href=/client/index.2204996b.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/createOctokit.f0c79df4.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/inject_styles.803b7e80.js rel=modulepreload as=script crossorigin=use-credentials><link href=/client/createOctokit-a85f76c7.css rel=preload as=style><link href=/client/index-b0b6455a.css rel=preload as=style></head> <body> <div id=sapper> <nav class=svelte-a08hsz><div class="svelte-a08hsz container"><div><a href=https://status.bislamic.com class="svelte-a08hsz logo"><img alt="" class=svelte-a08hsz src=https://www.bislamic.com/favicon.ico> <div>Bislamic Status</div></a></div> <ul class=svelte-a08hsz><li><a href=https://www.bislamic.com class=svelte-a08hsz target=_self>Bislamic</a> <li><a href=https://deen.bislamic.com class=svelte-a08hsz target=_self>Bislamic Deen</a> <li><a href=https://islamic.app class=svelte-a08hsz target=_self>islamic.app</a> <li><a href=https://deen.social class=svelte-a08hsz target=_self>deen.social</a> </li> </ul></div> </nav> <main class=container></main> <footer class=svelte-jbr799><p>Código <a href=https://github.com/bislamic/upptime>abierto</a>. Historial generado con <a href=https://upptime.js.org>Upptime</a>.</p> </footer></div> <script> try {
         if (typeof window !== "undefined" && window.navigator && navigator.serviceWorker) {
           navigator.serviceWorker.getRegistrations().then(function (registrations) {
             for (let registration of registrations) {
