@@ -1,5 +1,18 @@
 (() => {
  'use strict';
+ function summarize(items){
+  const count=(state)=>items.filter(value=>value===state).length;
+  const down=count('down'), degraded=count('degraded'), unknown=count('unknown'), restricted=count('restricted'), up=count('up');
+  if (down) return ['down',down===1?'Interrupción confirmada en 1 componente':'Interrupción confirmada en '+down+' componentes'];
+  if (degraded) return ['degraded',degraded===1?'1 componente en comprobación':degraded+' componentes en comprobación'];
+  if (!items.length||unknown) return ['unknown',unknown===items.length?'Estado actual sin confirmar':'Hay componentes sin datos recientes'];
+  if (restricted) return ['restricted',up+' componentes operativos · '+restricted+' con acceso restringido'];
+  return ['up','Todos los componentes monitorizados están operativos'];
+ }
+ if(typeof document==='undefined'){
+  if(typeof module!=='undefined')module.exports={summarize};
+  return;
+ }
  document.documentElement.lang = 'es';
  const stamps = new Intl.DateTimeFormat('es-ES', {dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'});
  const groups = [
@@ -11,6 +24,12 @@
  const labels = {up:'Operativo',restricted:'Acceso restringido',degraded:'En comprobación',down:'Interrupción',unknown:'Sin datos recientes'};
  let panel, timer, busy=false, latest=null;
  const el=(tag,text,klass)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(klass)n.className=klass;return n};
+ const link=(text,url)=>{const a=el('a',text);a.href=url;return a;};
+ function applyText(node,text){if(node.textContent!==text)node.textContent=text;}
+ function addHistoryAnchor(main){
+  const heading=[...main.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Historial de disponibilidad');
+  if(heading)heading.id='historial';
+ }
  function render(){
   if(!panel?.isConnected)return;
   const age=latest&&Date.now()-latest.checkedAt;
@@ -18,7 +37,18 @@
   const services=new Map((fresh?latest.services:[]).map(v=>[v.id,v]));
   const meta=panel.querySelector('.status-monitor-meta');
   const view= fresh ? 'Última comprobación: '+stamps.format(latest.checkedAt)+' (Madrid)' : 'Sin mediciones recientes. No se puede confirmar el estado actual.';
-  if(meta.textContent!==view)meta.textContent=view;
+  applyText(meta,view);
+  const statuses=groups.flatMap(([,ids])=>ids.map(id=>{
+   const s=services.get(id)?.status;
+   return Object.hasOwn(labels,s)?s:'unknown';
+  }));
+  const [tone,line]=summarize(statuses);
+  const summary=panel.querySelector('.status-monitor-summary');
+  if(summary.dataset.tone!==tone)summary.dataset.tone=tone;
+  applyText(summary,line);
+  const key=statuses.join('|');
+  if(panel.dataset.statusKey===key)return;
+  panel.dataset.statusKey=key;
   const output=panel.querySelector('.status-monitor-groups');
   const fragment=document.createDocumentFragment();
   for(const [name,ids] of groups){
@@ -47,13 +77,30 @@
  }
  function ensure(){
   if(location.pathname!=='/'){clearInterval(timer);timer=null;return;}
-  if(panel?.isConnected)return;
   const main=document.querySelector('main'), intro=main?.querySelector('h1');
   if(!intro)return;
+  addHistoryAnchor(main);
+  if(panel?.isConnected)return;
   panel=el('section',null,'status-monitor');panel.setAttribute('aria-labelledby','status-monitor-heading');
   const title=el('h2','Última comprobación de los servicios');title.id='status-monitor-heading';
-  const meta=el('p',null,'status-monitor-meta');meta.setAttribute('role','status');
-  panel.append(title,meta,el('div',null,'status-monitor-groups'),el('p','Las colas de Mastodon, la entrega de notificaciones y el checkout no se comprueban desde esta página.','status-monitor-note'));
+  const top=el('div',null,'status-monitor-top');
+  const summary=el('p',null,'status-monitor-summary');summary.setAttribute('role','status');summary.setAttribute('aria-atomic','true');
+  const meta=el('p',null,'status-monitor-meta');
+  top.append(title,summary,meta);
+  const actions=el('nav',null,'status-monitor-actions');actions.setAttribute('aria-label','Ayuda e incidencias');
+  actions.append(link('Ver historial','#historial'),link('Ver o seguir incidencias','https://github.com/Bislamic/upptime/issues?q=is%3Aissue+label%3Astatus'),link('Contactar con soporte','https://www.bislamic.com/pages/contact'));
+  const details=el('details',null,'status-monitor-details');
+  details.append(el('summary','Qué comprobamos y cómo leer los estados'));
+  const legend=el('dl');
+  for(const [name,meaning] of [
+   ['Operativo','El servicio respondió a la comprobación que le corresponde.'],
+   ['En comprobación','Una medición falló; el monitor espera otra antes de confirmar una interrupción.'],
+   ['Interrupción','Fallaron al menos dos comprobaciones consecutivas.'],
+   ['Acceso restringido','El servicio responde, pero pide autorización para entrar.'],
+   ['Sin datos recientes','No hay una comprobación válida de los últimos 15 minutos.']
+  ])legend.append(el('dt',name),el('dd',meaning));
+  details.append(legend,el('p','Las colas de Mastodon, la entrega de notificaciones y el checkout no se comprueban desde esta página.'));
+  panel.append(top,el('div',null,'status-monitor-groups'),actions,details);
   const anchor=intro.nextElementSibling?.tagName==='P'?intro.nextElementSibling:intro;
   anchor.after(panel);render();refresh();
   if(!timer)timer=setInterval(()=>{render();refresh();},60000);

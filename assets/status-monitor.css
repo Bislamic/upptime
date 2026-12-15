@@ -12,3 +12,21 @@
 .status-monitor-degraded{background:#513b11;color:#ffe8b1}
 .status-monitor-restricted{background:#25395f;color:#e3edff}
 @media (max-width:520px){.status-monitor{padding:.85rem}.status-monitor-groups{grid-template-columns:1fr}}
+
+.status-monitor-top{padding:0 0 .85rem;border-bottom:1px solid #477873}
+.status-monitor-top h2{color:#d0e7e4;font-weight:600;font-size:.95rem;letter-spacing:.015em}
+.status-monitor-summary{margin:.45rem 0;font-size:clamp(1.3rem,4vw,1.9rem);line-height:1.24;font-weight:700;color:#edf8f7}
+.status-monitor-summary[data-tone="up"]{color:#beffda}
+.status-monitor-summary[data-tone="down"]{color:#ffd2df}
+.status-monitor-summary[data-tone="degraded"]{color:#ffe8b1}
+.status-monitor-actions{display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin:.75rem 0;align-items:center}
+.status-monitor-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .55rem;border-radius:.35rem;color:#c9f8ef;text-decoration:underline;text-underline-offset:.18em}
+.status-monitor-actions a:hover{background:#1b4446}
+.status-monitor-actions a:focus-visible,.status-monitor-details summary:focus-visible{outline:2px solid #a3ffeb;outline-offset:3px}
+.status-monitor-details{border-top:1px solid #477873;padding-top:.45rem;color:#d0e7e4;font-size:.92rem}
+.status-monitor-details summary{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:650}
+.status-monitor-details dl{display:grid;grid-template-columns:minmax(8.5rem,auto) 1fr;gap:.45rem .9rem;margin:.55rem 0 1rem}
+.status-monitor-details dt{font-weight:650;color:#edf8f7}
+.status-monitor-details dd{margin:0}
+#historial{scroll-margin-top:1rem}
+@media (max-width:520px){.status-monitor-details dl{grid-template-columns:1fr;gap:.25rem}.status-monitor-details dd{margin:0 0 .55rem}}
