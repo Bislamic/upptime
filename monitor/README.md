@@ -23,6 +23,8 @@ Una muestra fallida es «En comprobación», dos consecutivas dan «Interrupció
 
 ## Validación y reversión
 
+Upptime inserta el panel desde `customHeadHtml` en `.upptimerc.yml`. Los archivos en `assets/` son su fuente editable; al cambiar uno, sincronizar el bloque insertado. No usar `status-website.links` para esos archivos: Sapper los registra antes de que Upptime copie `assets/` y provoca EISDIR durante el export.
+
 - `node --test monitor/worker.test.mjs`; validar también el sitio final con y sin una muestra fresca.
 - El Worker `bislamic-status-monitor` usa binding `STATUS`, sólo publica GET /v1/status y no recibe URLs de usuarios. Cron: `*/5 * * * *`. No contiene tokens ni claves.
 - Para revertir la integración, revertir el cambio en master y volver a generar Pages; los incidentes e históricos se conservan. Si se retira definitivamente el monitor, deshabilitar su cron antes de retirar el Worker o KV. Gestionar recursos separados, no modificar los de producción existentes.
