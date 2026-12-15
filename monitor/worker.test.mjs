@@ -61,3 +61,8 @@ test('Feed público es de solo lectura y no publica detalles internos',async()=>
  const item=(await r.json()).services[0];assert.equal(item.status,'degraded');assert(!('reason' in item));
  assert.equal((await worker.fetch(new Request(url,{method:'POST'}),env)).status,405);
 });
+
+test('la API v2 puede incluir más de 32 KiB de descripción de instancia',async()=>{
+const body=JSON.stringify({domain:'deen.social',version:'5.0.2',description:'x'.repeat(34000)});
+assert.equal((await probe('mastodon',async u=>u.endsWith('/instance')?response(body,'application/json'):response('OK'))).status,'up');
+});
