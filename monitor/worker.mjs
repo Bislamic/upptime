@@ -1,0 +1,117 @@
+const SITE = 'https://status.bislamic.com';
+const MAX_AGE = 15 * 60 * 1000;
+const KEY = 'snapshot-v1';
+const endpoints = [
+ ['store','Bislamic · tienda','https://www.bislamic.com/','store'],
+ ['blog','Bislamic Deen · blog','https://deen.bislamic.com/','ghost'],
+ ['app','islamic.app · web','https://islamic.app/','app'],
+ ['api','islamic.app · API','https://api.islamic.app/health','app-api'],
+ ['cdn','islamic.app · CDN','https://cdn.islamic.app/health','app-cdn'],
+ ['mastodon-web','deen.social · web y API','https://deen.social/health','mastodon'],
+ ['mastodon-media','deen.social · archivos','https://files.deen.social/media-healthcheck.png','png'],
+ ['mastodon-stream','deen.social · streaming','https://streaming.deen.social/api/v1/streaming/health','ok'],
+];
+const pngSignature = [137,80,78,71,13,10,26,10];
+
+async function readPrefix(response, limit) {
+ const reader = response.body?.getReader();
+ if (!reader) return new Uint8Array();
+ const bytes = new Uint8Array(limit);
+ let offset = 0;
+ try {
+  while (offset < limit) {
+   const {done,value} = await reader.read();
+   if (done) break;
+   const chunk = value.subarray(0,limit-offset);
+   bytes.set(chunk,offset); offset += chunk.byteLength;
+  }
+ } finally { await reader.cancel().catch(()=>{}); }
+ return bytes.subarray(0,offset);
+}
+
+export async function inspect([id,name,url,kind], request=fetch) {
+ const start=Date.now();
+ const result=(status,reason)=>({id,name,status,reason,ms:Date.now()-start});
+ try {
+  // Follow only the expected Ghost interstitial; all other redirects are failures.
+  const options={redirect:'manual',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache','Accept':'*/*'}};
+  let r=await request(url,options);
+  let privateGate=false;
+  if (kind==='ghost' && r.status>=300 && r.status<400) {
+   const location=r.headers.get('location');
+   if (!location) return result('down','redirect');
+   const dest=new URL(location,url);
+   if (dest.origin!==new URL(url).origin || dest.pathname!=='/private/') return result('down','redirect');
+   await r.body?.cancel();
+   r=await request(dest.href,options); privateGate=true;
+  }
+  if (r.status!==200) { await r.body?.cancel(); return result('down','http'); }
+  const type=r.headers.get('content-type')?.split(';')[0].trim();
+  const bytes=await readPrefix(r,kind==='png'?8:kind==='ok'||kind==='mastodon'?32:kind.endsWith('-api')||kind.endsWith('-cdn')?8192:131072);
+  if (kind==='png') return type==='image/png'&&pngSignature.every((v,i)=>bytes[i]===v)?result('up',null):result('down','content');
+  const body=new TextDecoder().decode(bytes);
+  if (kind==='ok' || kind==='mastodon') {
+   if (type!=='text/plain'||body.trim()!=='OK') return result('down','content');
+   if(kind==='mastodon') {
+    const api=await request('https://deen.social/api/v2/instance',options);
+    if(api.status!==200 || !api.headers.get('content-type')?.startsWith('application/json')) {
+     await api.body?.cancel(); return result('down','instance');
+    }
+    const instance=JSON.parse(new TextDecoder().decode(await readPrefix(api,32768)));
+    if(instance.domain!=='deen.social'||typeof instance.version!=='string') return result('down','instance');
+   }
+   return result('up',null);
+  }
+  if (kind==='app-api'||kind==='app-cdn'){
+   if(type!=='application/json') return result('down','content');
+   const j=JSON.parse(body);
+   const services=j?.data?.services;
+   const ok=kind==='app-api'
+    ? j.code===200 && j.data?.status==='healthy' && ['d1','kv','r2'].every(k=>services?.[k]==='ok')
+    : j.code===200 && j.status==='healthy' && j.data?.domain==='cdn.islamic.app';
+   return ok?result('up',null):result('down','dependency');
+  }
+  if(type!=='text/html') return result('down','content');
+  if (kind==='ghost' && privateGate) return /name=["']password["']/i.test(body)?result('restricted',null):result('down','content');
+  const match=kind==='store'?/<title[^>]*>\s*Bislamic\b/i:kind==='app'?/<title[^>]*>\s*islamic\.app\b/i:/<title[^>]*>[^<]{0,160}Bislamic Deen/i;
+  return match.test(body)?result('up',null):result('down','content');
+ } catch { return result('down','unavailable'); }
+}
+
+export function combine(current, previous, now=Date.now()) {
+ const fresh=previous && Number.isFinite(previous.checkedAt) && now-previous.checkedAt<=MAX_AGE;
+ const old=new Map(fresh?previous.services.map(x=>[x.id,x]):[]);
+ return {checkedAt:now,services:current.map(entry=>{
+  const count=entry.status==='down'?(old.get(entry.id)?.failures??0)+1:0;
+  return {...entry,failures:count,status:count===1?'degraded':entry.status};
+ })};
+}
+
+export function publicSnapshot(snapshot, now=Date.now()) {
+ const checkedAt=snapshot?.checkedAt ?? null;
+ const fresh=typeof checkedAt==='number' && checkedAt<=now && now-checkedAt<=MAX_AGE;
+ const byId=new Map((snapshot?.services??[]).map(x=>[x.id,x]));
+ return {checkedAt,fresh,services:endpoints.map(([id,name])=>{
+   const s=fresh?byId.get(id):undefined;
+   return {id,name,status:s?.status??'unknown',ms:s?.ms??null};
+ })};
+}
+
+export default {
+ async scheduled(controller,env,ctx) {
+  ctx.waitUntil((async()=>{
+   const old=await env.STATUS.get(KEY,'json');
+   const snapshot=combine(await Promise.all(endpoints.map(e=>inspect(e))),old);
+   await env.STATUS.put(KEY,JSON.stringify(snapshot));
+   console.log(JSON.stringify({msg:'snapshot-written',checkedAt:snapshot.checkedAt,services:snapshot.services.map(({id,status,reason})=>({id,status,reason}))}));
+  })());
+ },
+ async fetch(request,env) {
+  const {pathname}=new URL(request.url);
+  if(pathname!=='/v1/status') return new Response('Not found',{status:404});
+  if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{Allow:'GET'}});
+  const headers={'Access-Control-Allow-Origin':SITE,'Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'};
+  try {return Response.json(publicSnapshot(await env.STATUS.get(KEY,'json')),{headers});}
+  catch {return Response.json(publicSnapshot(null),{status:503,headers:{...headers,'Cache-Control':'no-store'}});}
+ }
+};

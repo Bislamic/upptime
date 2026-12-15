@@ -11,7 +11,8 @@ sites:
     icon: https://www.bislamic.com/cdn/shop/files/bi-logo-512x512-black-BGwhite-radius-115.png
     maxResponseTime: 3000
 
-  - name: Bislamic Deen
+  - name: Bislamic Deen (acceso)
+    slug: bislamic-deen
     url: https://deen.bislamic.com
     icon: https://deen.bislamic.com/content/images/size/w256h256/2025/05/bi-logo-1024x1024-black-50--BGwhite-circle.png
     maxResponseTime: 3000
@@ -35,21 +36,19 @@ sites:
     maxResponseTime: 1500
     __dangerous__body_down_if_text_missing: '"status":"healthy"'
 
-  - name: deen.social
-    url: https://deen.social/api/v1/instance
+  - name: deen.social (web y API)
+    url: https://deen.social/api/v2/instance
     slug: deen-social
     maxResponseTime: 4000
-    __dangerous__body_down_if_text_missing: '"uri":"deen.social"'
+    __dangerous__body_down_if_text_missing: '"domain":"deen.social"'
 
-  - name: deen.social (Files)
+  - name: deen.social (archivos)
     url: https://files.deen.social/media-healthcheck.png
     slug: deen-social-files
     expectedStatusCodes:
       - 200
-      - 301
-      - 302
 
-  - name: deen.social (Streaming)
+  - name: deen.social (streaming)
     url: https://streaming.deen.social/api/v1/streaming/health
     slug: deen-social-streaming
     maxResponseTime: 3000
@@ -63,7 +62,13 @@ status-website:
   logoUrl: https://www.bislamic.com/favicon.ico
   favicon: https://www.bislamic.com/favicon.ico
   introTitle: "Estado de los servicios de **Bislamic**"
-  introMessage: Monitorización en tiempo real de bislamic.com, islamic.app y deen.social.
+  introMessage: Consulta el último resultado disponible y el historial de los servicios públicos de Bislamic.
+  scripts:
+    - src: /status-monitor.js
+      async: true
+  links:
+    - rel: stylesheet
+      href: /status-monitor.css
   navbar:
     - title: Bislamic
       href: https://www.bislamic.com
@@ -75,19 +80,69 @@ status-website:
       href: https://deen.social
 
 i18n:
+  locale: es-ES
   activeIncidents: Incidentes activos
-  allSystemsOperational: Todos los sistemas operativos
-  incidentReport: Informe de incidente
-  incidentFixed: Incidente resuelto
+  allSystemsOperational: No hay incidentes abiertos
+  incidentReport: "Ver incidente #$NUMBER"
+  activeIncidentSummary: "Abierto el $DATE · $POSTS actualizaciones"
+  incidentTitle: "Incidente #$NUMBER"
+  incidentDetails: Detalles del incidente
+  incidentFixed: Resuelto
+  incidentOngoing: En curso
+  incidentOpenedAt: Abierto el
+  incidentClosedAt: Cerrado el
   incidentFixedAt: Resuelto el
+  incidentViewOnGitHub: Ver y suscribirse en GitHub
+  incidentCommentSummary: "Publicado el $DATE por $AUTHOR"
+  incidentBack: "← Volver a los incidentes"
+  pastIncidents: Historial de incidentes
+  pastIncidentsResolved: "Resuelto en $MINUTES min · $POSTS actualizaciones"
+  liveStatus: Historial de disponibilidad
+  overallUptime: "Disponibilidad del periodo: $UPTIME"
+  overallUptimeTitle: Disponibilidad
+  averageResponseTime: "Tiempo medio de respuesta: $TIME ms"
+  averageResponseTimeTitle: Tiempo medio de respuesta
+  sevelDayResponseTime: Tiempo de respuesta en 7 días
   responseTime: Tiempo de respuesta
   responseTimeGraphAlt: Gráfico de tiempo de respuesta
-  liveStatus: Estado en vivo
-  overallUptime: Disponibilidad total
+  responseTimeMs: Tiempo de respuesta (ms)
   currentStatus: Estado actual
   up: Operativo
-  down: Caído
+  down: Interrumpido
   degraded: Degradado
+  loading: Cargando
+  footer: "Código [abierto]($REPO). Historial generado con [Upptime](https://upptime.js.org)."
+  rateLimitExceededTitle: Límite de consultas alcanzado
+  rateLimitExceededIntro: No se puede cargar el historial ahora mismo. Vuelve a intentarlo más tarde.
+  rateLimitExceededWhatDoesErrorMean: ¿Qué significa?
+  rateLimitExceededErrorMeaning: GitHub limita temporalmente las consultas al historial.
+  rateLimitExceededErrorHowCanFix: ¿Qué puedo hacer?
+  rateLimitExceededErrorFix: Espera a que se restablezca el límite; no necesitas iniciar sesión.
+  rateLimitExceededGeneratePAT: Más información sobre GitHub
+  rateLimitExceededHasSet: Hay un token configurado en este navegador.
+  rateLimitExceededRemoveToken: Eliminar el token
+  rateLimitExceededGitHubPAT: Token personal de GitHub
+  rateLimitExceededCopyPastePAT: Pegar token
+  rateLimitExceededSaveToken: Guardar token
+  errorTitle: No se pudo cargar el historial
+  errorIntro: No hay datos disponibles en este momento.
+  errorText: Vuelve a intentarlo en unos instantes.
+  errorHome: Volver al inicio
+  pastScheduledMaintenance: Mantenimientos anteriores
+  scheduledMaintenance: Mantenimiento programado
+  scheduledMaintenanceSummaryStarted: "Empezó el $DATE · $DURATION min"
+  scheduledMaintenanceSummaryStarts: "Empieza el $DATE · $DURATION min"
+  startedAt: Empezó el
+  startsAt: Empieza el
+  duration: Duración
+  durationMin: "$DURATION min"
+  incidentCompleted: Completado
+  incidentScheduled: Programado
+  duration24H: 24 h
+  duration7D: 7 días
+  duration30D: 30 días
+  duration1Y: 1 año
+  durationAll: Todo
 
 assignees:
   - bislamic

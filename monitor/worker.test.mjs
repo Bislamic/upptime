@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker,{inspect,combine,publicSnapshot} from './worker.mjs';
+function response(text,contentType='text/plain',status=200,headers={}){
+ return new Response(text,{status,headers:{'content-type':contentType,...headers}});
+}
+const probe=(kind,request)=>inspect(['t','T','https://deen.social/',kind],request);
+test('Ghost privado se distingue de servicio caído o público',async()=>{
+ const status=await probe('ghost',async url=>url.endsWith('/private/')?
+ response('<input name="password">','text/html'):response('', 'text/html',302,{location:'/private/'}));
+ assert.equal(status.status,'restricted');
+ assert.equal((await probe('ghost',async()=>response('', 'text/html',302,{location:'https://otro.example/private/'}))).status,'down');
+ assert.equal((await probe('ghost',async()=>response('<title>Bislamic Deen</title>','text/html'))).status,'up');
+});
+test('Mastodon web responde OK y la API v2 identifica la instancia',async()=>{
+ assert.equal((await probe('mastodon',async u=>u.endsWith('/instance')?response('{"domain":"deen.social","version":"5.0.0"}','application/json'):response('OK'))).status,'up');
+ assert.equal((await probe('mastodon',async u=>u.endsWith('/instance')?response('{"domain":"other","version":"5"}','application/json'):response('OK'))).status,'down');
+});
+test('Streaming no acepta redirects, páginas de error ni OK parcial',async()=>{
+ for(const r of [response('OK','text/plain',302),response('OK','text/html'),response('Not OK'),response('OK','text/plain',503)])
+  assert.equal((await probe('ok',async()=>r)).status,'down');
+ assert.equal((await probe('ok',async()=>response('OK\n'))).status,'up');
+});
+test('El archivo de prueba debe contener una imagen PNG real',async()=>{
+ const good=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3]);
+ assert.equal((await probe('png',async()=>response(good,'image/png'))).status,'up');
+ assert.equal((await probe('png',async()=>response('not a PNG','image/png'))).status,'down');
+});
+test('La salud de API exige que estén bien D1, KV y R2, no solo el HTTP 200',async()=>{
+ const body=(r2)=>response(JSON.stringify({code:200,data:{status:'healthy',services:{d1:'ok',kv:'ok',r2}}}),'application/json');
+ assert.equal((await probe('app-api',async()=>body('ok'))).status,'up');
+ assert.equal((await probe('app-api',async()=>body('down'))).status,'down');
+ assert.equal((await probe('app-api',async()=>response('{"status":"healthy"}','application/json'))).status,'down');
+});
+test('CDN exige esquema y dominio esperados',async()=>{
+ const body=(domain)=>response(JSON.stringify({code:200,status:'healthy',data:{domain}}),'application/json');
+ assert.equal((await probe('app-cdn',async()=>body('cdn.islamic.app'))).status,'up');
+ assert.equal((await probe('app-cdn',async()=>body('otro.example'))).status,'down');
+});
+test('Con una sola muestra mala no se declara caída; un éxito recupera',()=>{
+ const bad={id:'store',status:'down'};
+ const first=combine([bad],null,1000);
+ assert.equal(first.services[0].status,'degraded');
+ assert.equal(combine([bad],first,2000).services[0].status,'down');
+ assert.equal(combine([bad],first,1000000).services[0].status,'degraded');
+ assert.equal(combine([{id:'store',status:'up'}],first,2000).services[0].failures,0);
+});
+test('Sin muestra reciente, todos los servicios quedan desconocidos',()=>{
+ const s={checkedAt:1000,services:[{id:'store',status:'up',ms:200}]};
+ assert.equal(publicSnapshot(s,3000).services[0].status,'up');
+ for (const [d,n] of [[s,1000000],[null,2000],[s,0]]) {
+  assert.equal(publicSnapshot(d,n).fresh,false);
+  assert(publicSnapshot(d,n).services.every(x=>x.status==='unknown'));
+ }
+});
+test('Feed público es de solo lectura y no publica detalles internos',async()=>{
+ const env={STATUS:{get:async()=>({checkedAt:Date.now(),services:[{id:'store',status:'degraded',ms:30,reason:'hidden',failures:1}]})}};
+ const url='https://monitor.example/v1/status';
+ const r=await worker.fetch(new Request(url),env);
+ assert.equal(r.headers.get('access-control-allow-origin'),'https://status.bislamic.com');
+ const item=(await r.json()).services[0];assert.equal(item.status,'degraded');assert(!('reason' in item));
+ assert.equal((await worker.fetch(new Request(url,{method:'POST'}),env)).status,405);
+});
