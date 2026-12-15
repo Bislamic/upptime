@@ -66,3 +66,12 @@ test('la API v2 puede incluir más de 32 KiB de descripción de instancia',async
 const body=JSON.stringify({domain:'deen.social',version:'5.0.2',description:'x'.repeat(34000)});
 assert.equal((await probe('mastodon',async u=>u.endsWith('/instance')?response(body,'application/json'):response('OK'))).status,'up');
 });
+
+test('una denegación, un rate limit o un reto no son una confirmación de caída',async()=>{
+ for(const code of [401,403,429]){
+  const check=await probe('ok',async()=>response('', 'text/plain',code));
+  assert.equal(check.status,'unknown');assert.equal(check.httpCode,code);
+  assert.equal(combine([check],null,Date.now()).services[0].failures,0);
+ }
+ assert.equal((await probe('ok',async()=>response('challenge','text/html',503,{'cf-mitigated':'challenge'}))).status,'unknown');
+});

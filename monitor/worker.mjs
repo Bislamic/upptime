@@ -31,10 +31,11 @@ async function readPrefix(response, limit) {
 
 export async function inspect([id,name,url,kind], request=fetch) {
  const start=Date.now();
- const result=(status,reason)=>({id,name,status,reason,ms:Date.now()-start});
+ const result=(status,reason,httpCode)=>({id,name,status,reason,httpCode,ms:Date.now()-start});
+ const blocked=(r)=>[401,403,429].includes(r.status)||r.headers.get('cf-mitigated')==='challenge';
  try {
   // Follow only the expected Ghost interstitial; all other redirects are failures.
-  const options={redirect:'manual',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache','Accept':'*/*'}};
+  const options={redirect:'manual',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache','Accept':'*/*','User-Agent':'BislamicStatusMonitor/1.1 (+https://status.bislamic.com/)'}};
   let r=await request(url,options);
   let privateGate=false;
   if (kind==='ghost' && r.status>=300 && r.status<400) {
@@ -45,7 +46,8 @@ export async function inspect([id,name,url,kind], request=fetch) {
    await r.body?.cancel();
    r=await request(dest.href,options); privateGate=true;
   }
-  if (r.status!==200) { await r.body?.cancel(); return result('down','http'); }
+  if (blocked(r)) { await r.body?.cancel(); return result('unknown','probe-access',r.status); }
+  if (r.status!==200) { await r.body?.cancel(); return result('down','http',r.status); }
   const type=r.headers.get('content-type')?.split(';')[0].trim();
   const bytes=await readPrefix(r,kind==='png'?8:kind==='ok'||kind==='mastodon'?32:kind.endsWith('-api')||kind.endsWith('-cdn')?8192:131072);
   if (kind==='png') return type==='image/png'&&pngSignature.every((v,i)=>bytes[i]===v)?result('up',null):result('down','content');
@@ -54,8 +56,9 @@ export async function inspect([id,name,url,kind], request=fetch) {
    if (type!=='text/plain'||body.trim()!=='OK') return result('down','content');
    if(kind==='mastodon') {
     const api=await request('https://deen.social/api/v2/instance',options);
+    if(blocked(api)) { await api.body?.cancel(); return result('unknown','probe-access',api.status); }
     if(api.status!==200 || !api.headers.get('content-type')?.startsWith('application/json')) {
-     await api.body?.cancel(); return result('down','instance');
+     await api.body?.cancel(); return result('down','instance',api.status);
     }
     const instance=JSON.parse(new TextDecoder().decode(await readPrefix(api,131072)));
     if(instance.domain!=='deen.social'||typeof instance.version!=='string') return result('down','instance');
@@ -103,7 +106,7 @@ export default {
    const old=await env.STATUS.get(KEY,'json');
    const snapshot=combine(await Promise.all(endpoints.map(e=>inspect(e))),old);
    await env.STATUS.put(KEY,JSON.stringify(snapshot));
-   console.log(JSON.stringify({msg:'snapshot-written',checkedAt:snapshot.checkedAt,services:snapshot.services.map(({id,status,reason})=>({id,status,reason}))}));
+   console.log(JSON.stringify({msg:'snapshot-written',checkedAt:snapshot.checkedAt,services:snapshot.services.map(({id,status,reason,httpCode})=>({id,status,reason,httpCode}))}));
   })());
  },
  async fetch(request,env) {
