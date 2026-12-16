@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker,{inspect,combine,publicSnapshot} from './worker.mjs';
+import worker,{inspect,combine,publicSnapshot,storeRetryAt,inspectScheduled} from './worker.mjs';
 function response(text,contentType='text/plain',status=200,headers={}){
  return new Response(text,{status,headers:{'content-type':contentType,...headers}});
 }
@@ -112,4 +112,26 @@ test('la tienda conserva el último resultado válido sin presentarlo como actua
  const other=publicSnapshot(combine([{id:'blog',status:'unknown',reason:'probe-access'}],null,1000),2000).services[1];
  assert(!('limited' in other));
  assert(!('lastValid' in other));
+});
+
+test('un 429 de Shopify respeta Retry-After y no dispara otro intento durante la pausa', async()=>{
+ const endpoint=['store','T','https://www.bislamic.com/','store'];
+ const now=Date.now();
+ assert.equal(storeRetryAt(null,now),now+600000);
+ assert.equal(storeRetryAt('1200',now),now+1200000);
+ assert.equal(storeRetryAt('Wed, 01 Jan 2031 00:00:00 GMT',now),Date.parse('Wed, 01 Jan 2031 00:00:00 GMT'));
+ const previous=combine([{id:'store',status:'up',ms:44}],null,now);
+ const limited=await inspect(endpoint,async()=>response('', 'text/plain',429,{'retry-after':'1200'}));
+ assert(limited.retryAt>=now+1200000);
+ const snapshot=combine([limited],previous,now+1);
+ const paused=await inspectScheduled(endpoint,snapshot,now+600000,()=>assert.fail('no se consulta durante la pausa'));
+ assert.equal(paused.retryAt,limited.retryAt);
+ const view=publicSnapshot(combine([paused],snapshot,now+600000),now+600001).services[0];
+ assert.equal(view.limited,true);
+ assert.equal(view.ms,null);
+ assert.deepEqual(view.lastValid,{status:'up',checkedAt:now});
+ assert(!('retryAt' in view));
+ const recovered=await inspectScheduled(endpoint,snapshot,limited.retryAt,async()=>response('<title>Bislamic</title>','text/html'));
+ assert.equal(recovered.status,'up');
+ assert(!('retryAt' in recovered));
 });
