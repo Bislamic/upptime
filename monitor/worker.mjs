@@ -14,6 +14,20 @@ const endpoints = [
 ];
 const pngSignature = [137,80,78,71,13,10,26,10];
 
+export function storeRetryAt(value, now=Date.now()) {
+ const raw=value?.trim()??'';
+ const requested=/^\d+$/.test(raw)?now+Number(raw)*1000:Date.parse(raw);
+ return Number.isFinite(requested)?Math.max(now+10*60*1000,requested):now+10*60*1000;
+}
+
+export function inspectScheduled(endpoint, previous, now, request=fetch, env={}) {
+ const last=endpoint[0]==='store'?previous?.services?.find(x=>x.id==='store'):null;
+ if(last?.httpCode===429 && Number.isFinite(last.retryAt) && now<last.retryAt) {
+  return {id:endpoint[0],name:endpoint[1],status:'unknown',reason:'probe-access',httpCode:429,ms:null,retryAt:last.retryAt};
+ }
+ return inspect(endpoint,request,env);
+}
+
 async function readPrefix(response, limit) {
  const reader = response.body?.getReader();
  if (!reader) return new Uint8Array();
@@ -55,7 +69,12 @@ export async function inspect([id,name,url,kind], request=fetch, env={}) {
    await r.body?.cancel();
    r=await request(dest.href,options); privateGate=true;
   }
-  if (blocked(r)) { await r.body?.cancel(); return result('unknown','probe-access',r.status); }
+  if (blocked(r)) {
+   const limited=result('unknown','probe-access',r.status);
+   if(id==='store' && kind==='store' && r.status===429) limited.retryAt=storeRetryAt(r.headers.get('retry-after'));
+   await r.body?.cancel();
+   return limited;
+  }
   if (r.status!==200) { await r.body?.cancel(); return result('down','http',r.status); }
   const type=r.headers.get('content-type')?.split(';')[0].trim();
   const bytes=await readPrefix(r,kind==='png'?8:kind==='ok'||kind==='mastodon'?32:kind.endsWith('-api')||kind.endsWith('-cdn')?8192:131072);
@@ -129,7 +148,8 @@ export default {
  async scheduled(controller,env,ctx) {
   ctx.waitUntil((async()=>{
    const old=await env.STATUS.get(KEY,'json');
-   const snapshot=combine(await Promise.all(endpoints.map(e=>inspect(e,fetch,env))),old);
+   const now=Date.now();
+   const snapshot=combine(await Promise.all(endpoints.map(e=>inspectScheduled(e,old,now,fetch,env))),old);
    await env.STATUS.put(KEY,JSON.stringify(snapshot));
    console.log(JSON.stringify({msg:'snapshot-written',checkedAt:snapshot.checkedAt,services:snapshot.services.map(({id,status,reason,httpCode})=>({id,status,reason,httpCode}))}));
   })());
