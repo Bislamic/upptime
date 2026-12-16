@@ -75,3 +75,41 @@ test('una denegación, un rate limit o un reto no son una confirmación de caíd
  }
  assert.equal((await probe('ok',async()=>response('challenge','text/html',503,{'cf-mitigated':'challenge'}))).status,'unknown');
 });
+
+test('las tres cabeceras de Shopify solo salen hacia la tienda exacta y sin redirecciones',async()=>{
+ const secret={SHOPIFY_SIGNATURE:'fake signature',SHOPIFY_SIGNATURE_INPUT:'fake input',SHOPIFY_SIGNATURE_AGENT:'"https://shopify.com"'};
+ const exact='https://www.bislamic.com/';
+ const calls=[];
+ const request=async (url,options)=>{
+  calls.push({url,options});
+  return response('', 'text/html',302,{location:'https://other.example/'});
+ };
+ await inspect(['store','T',exact,'store'],request,secret);
+ await inspect(['store','T',exact,'store'],request,{...secret,SHOPIFY_SIGNATURE_INPUT:undefined});
+ await inspect(['store','T','https://other.example/','store'],request,secret);
+ await inspect(['app','T',exact,'app'],request,secret);
+ assert.equal(calls.length,4);
+ assert.equal(calls[0].options.redirect,'manual');
+ assert.deepEqual(Object.entries(calls[0].options.headers).filter(([k])=>k.startsWith('Signature')),[
+  ['Signature','fake signature'],['Signature-Input','fake input'],['Signature-Agent','"https://shopify.com"']]);
+ for(const x of calls.slice(1)) assert(!Object.keys(x.options.headers).some(k=>k.startsWith('Signature')));
+});
+
+test('la tienda conserva el último resultado válido sin presentarlo como actual',()=>{
+ const first=combine([{id:'store',status:'up',ms:20}],null,1000);
+ const unknown={id:'store',status:'unknown',reason:'probe-access',httpCode:429};
+ const limited=combine([unknown],first,2000);
+ const prolonged=combine([unknown],limited,2000000);
+ const visible=publicSnapshot(prolonged,2001000).services[0];
+ assert.equal(visible.status,'unknown');
+ assert.equal(visible.limited,true);
+ assert.deepEqual(visible.lastValid,{status:'up',checkedAt:1000});
+ assert(!('httpCode' in visible));
+ const stale=publicSnapshot(prolonged,4000000).services[0];
+ assert.equal(stale.limited,false);
+ assert.equal(stale.status,'unknown');
+ assert.deepEqual(stale.lastValid,visible.lastValid);
+ const other=publicSnapshot(combine([{id:'blog',status:'unknown',reason:'probe-access'}],null,1000),2000).services[1];
+ assert(!('limited' in other));
+ assert(!('lastValid' in other));
+});

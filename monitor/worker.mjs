@@ -1,8 +1,9 @@
 const SITE = 'https://status.bislamic.com';
 const MAX_AGE = 15 * 60 * 1000;
 const KEY = 'snapshot-v1';
+const STORE_URL = 'https://www.bislamic.com/';
 const endpoints = [
- ['store','Bislamic · tienda','https://www.bislamic.com/','store'],
+ ['store','Bislamic · tienda',STORE_URL,'store'],
  ['blog','Bislamic Deen · blog','https://deen.bislamic.com/','ghost'],
  ['app','islamic.app · web','https://islamic.app/','app'],
  ['api','islamic.app · API','https://api.islamic.app/health','app-api'],
@@ -29,13 +30,21 @@ async function readPrefix(response, limit) {
  return bytes.subarray(0,offset);
 }
 
-export async function inspect([id,name,url,kind], request=fetch) {
+export async function inspect([id,name,url,kind], request=fetch, env={}) {
  const start=Date.now();
  const result=(status,reason,httpCode)=>({id,name,status,reason,httpCode,ms:Date.now()-start});
  const blocked=(r)=>[401,403,429].includes(r.status)||r.headers.get('cf-mitigated')==='challenge';
  try {
   // Follow only the expected Ghost interstitial; all other redirects are failures.
   const options={redirect:'manual',signal:AbortSignal.timeout(7000),headers:{'Cache-Control':'no-cache','Accept':'*/*','User-Agent':'BislamicStatusMonitor/1.1 (+https://status.bislamic.com/)'}};
+  // This domain-scoped credential is optional; never send it to any other
+  // endpoint or to a redirect target. Secret values never enter KV or logs.
+  if(id==='store' && kind==='store' && url===STORE_URL) {
+   const sig=[env.SHOPIFY_SIGNATURE,env.SHOPIFY_SIGNATURE_INPUT,env.SHOPIFY_SIGNATURE_AGENT];
+   if(sig.every(v=>typeof v==='string' && v.trim() && !/[\r\n]/.test(v))) {
+    [options.headers.Signature,options.headers['Signature-Input'],options.headers['Signature-Agent']]=sig;
+   }
+  }
   let r=await request(url,options);
   let privateGate=false;
   if (kind==='ghost' && r.status>=300 && r.status<400) {
@@ -83,10 +92,18 @@ export async function inspect([id,name,url,kind], request=fetch) {
 
 export function combine(current, previous, now=Date.now()) {
  const fresh=previous && Number.isFinite(previous.checkedAt) && now-previous.checkedAt<=MAX_AGE;
- const old=new Map(fresh?previous.services.map(x=>[x.id,x]):[]);
+ const stored=new Map((previous?.services??[]).map(x=>[x.id,x]));
+ const old=fresh?stored:new Map();
  return {checkedAt:now,services:current.map(entry=>{
   const count=entry.status==='down'?(old.get(entry.id)?.failures??0)+1:0;
-  return {...entry,failures:count,status:count===1?'degraded':entry.status};
+  const status=count===1?'degraded':entry.status;
+  const next={...entry,failures:count,status};
+  if(entry.id==='store') {
+   const prior=stored.get(entry.id);
+   next.lastValid=['up','down'].includes(status)?{status,checkedAt:now}:
+    prior?.lastValid??(['up','down'].includes(prior?.status)?{status:prior.status,checkedAt:previous.checkedAt}:null);
+  }
+  return next;
  })};
 }
 
@@ -95,8 +112,16 @@ export function publicSnapshot(snapshot, now=Date.now()) {
  const fresh=typeof checkedAt==='number' && checkedAt<=now && now-checkedAt<=MAX_AGE;
  const byId=new Map((snapshot?.services??[]).map(x=>[x.id,x]));
  return {checkedAt,fresh,services:endpoints.map(([id,name])=>{
-   const s=fresh?byId.get(id):undefined;
-   return {id,name,status:s?.status??'unknown',ms:s?.ms??null};
+   const saved=byId.get(id);
+   const s=fresh?saved:undefined;
+   const result={id,name,status:s?.status??'unknown',ms:s?.ms??null};
+   if(id==='store') {
+    const last=saved?.lastValid;
+    result.limited=s?.status==='unknown'&&s.reason==='probe-access';
+    result.lastValid=['up','down'].includes(last?.status)&&Number.isFinite(last?.checkedAt)&&last.checkedAt>0&&last.checkedAt<=now
+     ? {status:last.status,checkedAt:last.checkedAt}:null;
+   }
+   return result;
  })};
 }
 
@@ -104,7 +129,7 @@ export default {
  async scheduled(controller,env,ctx) {
   ctx.waitUntil((async()=>{
    const old=await env.STATUS.get(KEY,'json');
-   const snapshot=combine(await Promise.all(endpoints.map(e=>inspect(e))),old);
+   const snapshot=combine(await Promise.all(endpoints.map(e=>inspect(e,fetch,env))),old);
    await env.STATUS.put(KEY,JSON.stringify(snapshot));
    console.log(JSON.stringify({msg:'snapshot-written',checkedAt:snapshot.checkedAt,services:snapshot.services.map(({id,status,reason,httpCode})=>({id,status,reason,httpCode}))}));
   })());
