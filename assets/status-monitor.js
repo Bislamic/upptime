@@ -42,11 +42,17 @@
    const s=services.get(id)?.status;
    return Object.hasOwn(labels,s)?s:'unknown';
   }));
+  const store=latest?.services?.find(v=>v.id==='store');
+  const limited=fresh&&store?.limited===true&&store.status==='unknown';
+  const last=store?.lastValid;
+  const lastKnown=['up','down'].includes(last?.status)&&Number.isFinite(last?.checkedAt)&&last.checkedAt>0&&last.checkedAt<=Date.now();
   const [tone,line]=summarize(statuses);
+  const headline=tone==='unknown'&&limited&&statuses.filter(x=>x==='unknown').length===1
+   ?'No se ha podido comprobar el estado de la tienda':line;
   const summary=panel.querySelector('.status-monitor-summary');
   if(summary.dataset.tone!==tone)summary.dataset.tone=tone;
-  applyText(summary,line);
-  const key=statuses.join('|');
+  applyText(summary,headline);
+  const key=JSON.stringify([statuses,limited,lastKnown?last:null]);
   if(panel.dataset.statusKey===key)return;
   panel.dataset.statusKey=key;
   const output=panel.querySelector('.status-monitor-groups');
@@ -57,7 +63,8 @@
    for(const id of ids){
     const row=el('li');const status=services.get(id)?.status;
     const known=Object.hasOwn(labels,status)?status:'unknown';
-    row.append(el('span',names[id]),el('span',labels[known],'status-monitor-tag status-monitor-'+known));
+    row.append(el('span',names[id]),el('span',id==='store'&&limited?'Comprobación limitada':labels[known],'status-monitor-tag status-monitor-'+known));
+    if(id==='store'&&known==='unknown'&&lastKnown) row.append(el('span','Último resultado válido: '+labels[last.status]+' · '+stamps.format(last.checkedAt)+' (Madrid)','status-monitor-last-valid'));
     list.append(row);
    }
    group.append(list); fragment.append(group);
@@ -97,6 +104,7 @@
    ['En comprobación','Una medición falló; el monitor espera otra antes de confirmar una interrupción.'],
    ['Interrupción','Fallaron al menos dos comprobaciones consecutivas.'],
    ['Acceso restringido','El servicio responde, pero pide autorización para entrar.'],
+   ['Comprobación limitada','La tienda limitó el acceso del monitor. Esto no confirma si está operativa o caída.'],
    ['Sin datos recientes','No hay una comprobación válida de los últimos 15 minutos.']
   ])legend.append(el('dt',name),el('dd',meaning));
   details.append(legend,el('p','Las colas de Mastodon, la entrega de notificaciones y el checkout no se comprueban desde esta página.'));
